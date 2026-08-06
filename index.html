@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AKSAM INSTA DOWNLOADER</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #0f172a; 
+            color: #f8fafc; 
+            margin: 0; 
+            padding: 40px 20px; 
+            display: flex; 
+            justify-content: center; 
+        }
+        .card { 
+            background-color: #1e293b; 
+            padding: 30px; 
+            border-radius: 12px; 
+            width: 100%; 
+            max-width: 500px; 
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); 
+        }
+        h2 { 
+            margin-top: 0; 
+            color: #f43f5e; 
+            text-align: center; 
+            font-size: 28px;
+            letter-spacing: 0.5px;
+        }
+        label { 
+            display: block; 
+            margin-top: 15px; 
+            margin-bottom: 5px; 
+            font-weight: 600; 
+            font-size: 14px; 
+        }
+        input, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            box-sizing: border-box; 
+            background-color: #334155; 
+            border: 1px solid #475569; 
+            border-radius: 6px; 
+            color: white; 
+            font-size: 14px; 
+        }
+        textarea { 
+            height: 100px; 
+            resize: vertical; 
+            font-family: monospace; 
+        }
+        button { 
+            width: 100%; 
+            background-color: #f43f5e; 
+            color: white; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 6px; 
+            font-weight: bold; 
+            font-size: 16px; 
+            margin-top: 20px; 
+            cursor: pointer; 
+            transition: background 0.2s; 
+        }
+        button:hover { 
+            background-color: #e11d48; 
+        }
+        button:disabled { 
+            background-color: #64748b; 
+            cursor: not-allowed; 
+        }
+        #status { 
+            margin-top: 20px; 
+            padding: 12px; 
+            border-radius: 6px; 
+            display: none; 
+            font-size: 14px; 
+            text-align: center; 
+            word-break: break-all; 
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>AKSAM INSTA DOWNLOADER</h2>
+        <p style="text-align: center; color: #94a3b8; font-size: 14px; margin-top: -10px;">Raw Video Stream Extractor (No Watermarks)</p>
+        
+        <form id="downloadForm">
+            <label for="url">Instagram Post / Reel URL:</label>
+            <input type="url" id="url" placeholder="https://instagram.com..." required>
+            
+            <label for="cookies">JSON Session Cookies (Optional for Private Accounts):</label>
+            <textarea id="cookies" placeholder='[{"name": "sessionid", "value": "xxxx"}] or Netscape cookie string format'></textarea>
+            
+            <button type="submit" id="submitBtn">Download Highest Quality</button>
+        </form>
+        
+        <div id="status"></div>
+    </div>
+
+    <script>
+        document.getElementById('downloadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const status = document.getElementById('status');
+            const url = document.getElementById('url').value.trim();
+            const cookies = document.getElementById('cookies').value.trim();
+
+            btn.disabled = true;
+            status.style.display = 'block';
+            status.style.backgroundColor = '#2563eb';
+            status.style.color = 'white';
+            status.textContent = 'Processing request & extracting target stream...';
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, cookies })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || 'Server error occurred.');
+                }
+
+                const disposition = response.headers.get('Content-Disposition');
+                let filename = 'instagram_video.mp4';
+                if (disposition && disposition.indexOf('filename=') !== -1) {
+                    filename = disposition.split('filename=')[1].replaceAll('"', '');
+                }
+
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                status.style.backgroundColor = '#16a34a';
+                status.textContent = 'Download completed successfully!';
+            } catch (error) {
+                status.style.backgroundColor = '#dc2626';
+                status.textContent = 'Error: ' + error.message;
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
